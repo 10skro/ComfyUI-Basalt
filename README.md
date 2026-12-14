@@ -60,6 +60,8 @@ Restart ComfyUI after installing.
 4. Connect the node's `text` output to a display node (e.g. *PreviewAny* or *SaveText*) so you can read the reply.
 5. Queue the prompt. The first run starts the engine and loads the model (seconds to minutes depending on your memory); later runs are faster, and the engine unloads after each run by default.
 
+An example workflow is bundled: `example_workflows/basalt_image_qa.json` shows up under *Browse Templates* → *Extensions* → *comfyui-basalt* — an image question (LoadImage + text → Basalt Chat → preview) ready to run.
+
 ## The node
 
 | Setting | Default | What it does |
