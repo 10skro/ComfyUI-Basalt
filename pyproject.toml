@@ -1,7 +1,7 @@
 [project]
 name = "comfyui-basalt"
 description = "Run Basalt, a local LLM engine, inside ComfyUI with the Basalt Chat node"
-version = "1.0.0"
+version = "1.1.0"
 license = { file = "LICENSE" }
 dependencies = []
 

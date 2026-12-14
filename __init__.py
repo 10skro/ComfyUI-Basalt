@@ -1,5 +1,6 @@
 import asyncio
 import atexit
+import base64
 import importlib.util
 import json
 import os
@@ -8,9 +9,12 @@ import subprocess
 import sys
 import threading
 import time
+from io import BytesIO
 from pathlib import Path
 
 import aiohttp
+import numpy as np
+from PIL import Image as PILImage
 
 from comfy_api.latest import ComfyExtension, io, ui
 
@@ -374,6 +378,27 @@ async def _prompt_tokens(base_url, prompt_text):
             return len((await response.json())["tokens"])
 
 
+def _message_text(message):
+    """A message's text for the token guard; image parts contribute none."""
+    content = message["content"]
+    if isinstance(content, str):
+        return content
+    return "\n".join(part.get("text", "") for part in content if part.get("type") == "text")
+
+
+def _image_parts(image):
+    """One OpenAI image_url part per frame of a ComfyUI IMAGE tensor ([B,H,W,C], 0..1), as PNG data URLs:
+    the engine's image policy accepts data: URLs from any client."""
+    frames = (image.cpu().numpy() * 255.0).round().clip(0, 255).astype(np.uint8)
+    parts = []
+    for frame in frames:
+        buffer = BytesIO()
+        PILImage.fromarray(frame).save(buffer, format="PNG")
+        data = base64.b64encode(buffer.getvalue()).decode()
+        parts.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + data}})
+    return parts
+
+
 _MODEL_ALIASES = _sync_model_configs()
 _SERVER = ManagedBasaltServer()
 
@@ -388,8 +413,8 @@ class BasaltChat(io.ComfyNode):
             node_id="BasaltChat",
             display_name="Basalt Chat",
             category="basalt",
-            description="Send a system prompt and a text to the Basalt engine bundled in this package "
-                        "and return the LLM reply.",
+            description="Send a system prompt, a text and optionally an image to the Basalt engine bundled "
+                        "in this package and return the LLM reply.",
             search_aliases=["basalt", "llm", "chat", "text generation", "openai"],
             inputs=[
                 io.Custom("STRING").Input("system_prompt",
@@ -397,6 +422,10 @@ class BasaltChat(io.ComfyNode):
                                                   "Connect an empty primitive when no system message is needed."),
                 io.Custom("STRING").Input("text",
                                           tooltip="User message as a string input (e.g. from PrimitiveStringMultiline)."),
+                io.Image.Input("image", optional=True,
+                               tooltip="Optional image for the question: every frame of the IMAGE batch is sent to "
+                                       "the engine as a PNG content part. Needs a model pack that carries a vision "
+                                       "projector; a text-only pack has no image encoder."),
                 io.Float.Input("temperature", default=0.7, min=0.0, max=2.0, step=0.05,
                                tooltip="Sampling temperature. 0 is greedy."),
                 io.Int.Input("seed", default=100, min=0, max=0xFFFFFFFFFFFFFFFF,
@@ -450,7 +479,7 @@ class BasaltChat(io.ComfyNode):
 
     @classmethod
     async def execute(cls, system_prompt, text, temperature, seed, model, max_context,
-                      base_url, max_tokens, reasoning_effort, vision, kv, unload) -> io.NodeOutput:
+                      base_url, max_tokens, reasoning_effort, vision, kv, unload, image=None) -> io.NodeOutput:
         global _MODEL_ALIASES
         if not text:
             raise ValueError("Connect a string input (e.g. PrimitiveStringMultiline) to 'text'.")
@@ -488,9 +517,13 @@ class BasaltChat(io.ComfyNode):
             messages = []
             if system_prompt:
                 messages.append({"role": "system", "content": system_prompt})
-            messages.append({"role": "user", "content": text})
+            if image is not None:
+                messages.append({"role": "user",
+                                 "content": _image_parts(image) + [{"type": "text", "text": text}]})
+            else:
+                messages.append({"role": "user", "content": text})
 
-            prompt_tokens = await _prompt_tokens(url, "\n".join(message["content"] for message in messages))
+            prompt_tokens = await _prompt_tokens(url, "\n".join(_message_text(message) for message in messages))
             budget = max_context - (max_tokens if max_tokens > 0 else 0)
             if prompt_tokens is not None and prompt_tokens > budget:
                 raise ValueError(

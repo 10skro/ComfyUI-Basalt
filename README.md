@@ -5,6 +5,7 @@
 ## What you get
 
 - One node, **Basalt Chat**: send a system prompt and a text, get the model's reply.
+- **Image questions**: connect an image (e.g. *LoadImage*) to the optional `image` input and ask about it; every frame of the batch is sent to the engine as a PNG part. Needs a model pack that carries a vision projector; text-only packs answer text-only.
 - **Automatic model discovery**: every `.basalt` file in the package's `models/` folder shows up in the node's model dropdown. Drop or remove a file, press R (or reload), and the list refreshes.
 - **Self-configuring**: a per-model config is generated on first run — the attention-cache format follows the model's architecture, vision is detected from the pack, and a 2 GiB RAM reserve is imposed. Nothing to tune.
 - **Self-healing runs**: when the engine reports a fixable problem (a tuning argument the model does not support, a context window that does not fit), the node applies the fix and retries instead of failing.
@@ -55,7 +56,7 @@ Restart ComfyUI after installing.
 
 1. Put a Basalt model pack (`.basalt`) into `ComfyUI/custom_nodes/ComfyUI-Basalt/models/`.
 2. Press **R** (or reload the page): the model appears in the Basalt Chat node's dropdown.
-3. Add the **Basalt Chat** node. Connect a text primitive (e.g. *PrimitiveStringMultiline*) to `text`, and optionally to `system_prompt`.
+3. Add the **Basalt Chat** node. Connect a text primitive (e.g. *PrimitiveStringMultiline*) to `text`, and optionally to `system_prompt`. To ask about an image, connect *LoadImage* to the optional `image` input (the model pack must carry a vision projector).
 4. Connect the node's `text` output to a display node (e.g. *PreviewAny* or *SaveText*) so you can read the reply.
 5. Queue the prompt. The first run starts the engine and loads the model (seconds to minutes depending on your memory); later runs are faster, and the engine unloads after each run by default.
 
@@ -63,6 +64,7 @@ Restart ComfyUI after installing.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `image` (optional) | empty | Frames of an IMAGE tensor (e.g. from *LoadImage*) sent as PNG parts; needs a pack with a vision projector. |
 | `model` | first pack | The `.basalt` pack to answer with. |
 | `max_context` | 16384 | Context window written to the model's config; also guards the prompt client-side. |
 | `max_tokens` | 0 | Maximum tokens to generate; 0 means the rest of the context. |
