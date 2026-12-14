@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+
+# Generated at run time on each machine
+basalt.log
+basalt_config.*.json
+
+# Model packs live on the machine, not in the repository
+models/*.basalt
+
+# Local virtual env, if anyone builds one
+.venv/

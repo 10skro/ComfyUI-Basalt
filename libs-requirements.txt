@@ -1,0 +1,14 @@
+# Python dependencies of the bundled Basalt server (serve/). They ship preinstalled
+# in libs/; this file records the pins used to build it:
+#   python -m pip install --target libs -r libs-requirements.txt
+# ComfyUI does not need to install these itself: the server child process uses libs/.
+MarkupSafe==3.0.4
+colorama==0.4.6
+jinja2==3.1.6
+numpy==2.5.5
+pillow==13.0.0
+psutil==7.2.2
+pypdf==7.3.1
+pyyaml==6.0.4
+regex==2026.12.10
+tqdm==4.70.1

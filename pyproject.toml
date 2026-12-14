@@ -1,0 +1,16 @@
+[project]
+name = "comfyui-basalt"
+description = "Run Basalt, a local LLM engine, inside ComfyUI with the Basalt Chat node"
+version = "1.0.0"
+license = { file = "LICENSE" }
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/10skro/ComfyUI-Basalt"
+
+[tool.comfy]
+# Create a publisher at registry.comfy.org, then fill PublisherId in (the part
+# after the @ on your profile page). Publishing runs through
+# .github/workflows/publish.yml once the REGISTRY_ACCESS_TOKEN secret is set.
+PublisherId = ""
+DisplayName = "Basalt Chat"
